@@ -15,16 +15,22 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
+import { generateReferralCode, findUidByReferralCode } from '@/lib/referrals';
 import type { UserProfile } from '@/lib/types';
 
-const DEMO_STARTING_BALANCE = 10000;
+const STARTING_BALANCE = 0;
 
 interface AuthContextValue {
   user: User | null;
   profile: UserProfile | null;
   loading: boolean;
   isAdmin: boolean;
-  signUp: (email: string, password: string, displayName: string) => Promise<void>;
+  signUp: (
+    email: string,
+    password: string,
+    displayName: string,
+    referralCode?: string,
+  ) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   adminSignIn: (email: string, password: string) => Promise<void>;
   signOutUser: () => Promise<void>;
@@ -58,7 +64,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return unsubscribe;
   }, []);
 
-  const signUp = async (email: string, password: string, displayName: string) => {
+  const signUp = async (
+    email: string,
+    password: string,
+    displayName: string,
+    referralCode?: string,
+  ) => {
+    const referredBy = referralCode ? await findUidByReferralCode(referralCode) : null;
+
     const credential = await createUserWithEmailAndPassword(auth, email, password);
     await firebaseUpdateProfile(credential.user, { displayName });
 
@@ -69,7 +82,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       phone: null,
       address: null,
       role: 'user',
-      walletBalance: DEMO_STARTING_BALANCE,
+      walletBalance: STARTING_BALANCE,
+      referralCode: generateReferralCode(credential.user.uid),
+      referredBy,
+      referralEarnings: 0,
       createdAt: Date.now(),
     };
 

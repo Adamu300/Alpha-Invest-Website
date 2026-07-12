@@ -4,6 +4,7 @@ import {
   doc,
   getDoc,
   increment,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -11,9 +12,11 @@ import {
   where,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import { onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { Transaction } from '@/lib/types';
+import type { Transaction, WithdrawalBankDetails } from '@/lib/types';
+
+/** Minimum withdrawal request amount, in Naira. */
+export const MIN_WITHDRAWAL = 5000;
 
 /**
  * Real-time list of the current user's transactions, newest first.
@@ -46,6 +49,8 @@ export function useTransactions(uid: string | undefined) {
           amount: data.amount,
           method: data.method ?? null,
           status: data.status,
+          reference: data.reference ?? null,
+          bankDetails: data.bankDetails ?? null,
           createdAt: data.createdAt?.toMillis ? data.createdAt.toMillis() : Date.now(),
         };
       });
@@ -60,28 +65,21 @@ export function useTransactions(uid: string | undefined) {
 }
 
 /**
- * Demo deposit flow: records a completed deposit transaction and credits the
- * wallet balance immediately (no real payment processor is connected).
+ * Withdrawal request flow: reserves the funds by debiting the wallet
+ * immediately and records a pending request with the payout bank details.
+ * An admin reviews and either marks it paid (after sending the money
+ * outside the app) or rejects it, which refunds the wallet. No money
+ * actually leaves the platform automatically — see AdminDashboard.
  */
-export async function createDeposit(uid: string, amount: number, method: string) {
-  await addDoc(collection(db, 'transactions'), {
-    uid,
-    type: 'deposit',
-    amount,
-    method,
-    status: 'completed',
-    createdAt: serverTimestamp(),
-  });
-  await updateDoc(doc(db, 'users', uid), {
-    walletBalance: increment(amount),
-  });
-}
+export async function createWithdrawal(
+  uid: string,
+  amount: number,
+  bankDetails: WithdrawalBankDetails,
+) {
+  if (amount < MIN_WITHDRAWAL) {
+    throw new Error(`Minimum withdrawal amount is ${MIN_WITHDRAWAL}.`);
+  }
 
-/**
- * Demo withdrawal flow: records a pending withdrawal request and reserves
- * the funds by debiting the wallet balance right away.
- */
-export async function createWithdrawal(uid: string, amount: number) {
   const userSnap = await getDoc(doc(db, 'users', uid));
   const currentBalance = userSnap.exists() ? userSnap.data().walletBalance ?? 0 : 0;
 
@@ -95,6 +93,8 @@ export async function createWithdrawal(uid: string, amount: number) {
     amount,
     method: null,
     status: 'pending',
+    reference: null,
+    bankDetails,
     createdAt: serverTimestamp(),
   });
   await updateDoc(doc(db, 'users', uid), {
