@@ -1,9 +1,12 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Shield, ChevronRight } from "lucide-react";
+import { Shield, ChevronRight, LogOut, LayoutDashboard } from "lucide-react";
 import { motion } from "framer-motion";
+import { useAuth } from "@/contexts/AuthContext";
 
 export function Navbar() {
+  const { user, signOutUser, isAdmin } = useAuth();
+
   return (
     <motion.header 
       initial={{ y: -20, opacity: 0 }}
@@ -22,19 +25,42 @@ export function Navbar() {
         </Link>
         
         <nav className="hidden md:flex items-center gap-8 font-medium text-sm text-muted-foreground">
-          <a href="#how-it-works" className="hover:text-secondary transition-colors">How it Works</a>
-          <a href="#plans" className="hover:text-secondary transition-colors">Plans</a>
-          <a href="#testimonials" className="hover:text-secondary transition-colors">Stories</a>
+          {!user && (
+            <>
+              <a href="/#how-it-works" className="hover:text-secondary transition-colors">How it Works</a>
+              <a href="/#plans" className="hover:text-secondary transition-colors">Plans</a>
+              <a href="/#testimonials" className="hover:text-secondary transition-colors">Stories</a>
+            </>
+          )}
         </nav>
         
         <div className="flex items-center gap-4">
-          <Link href="/login" className="text-sm font-medium hover:text-primary transition-colors hidden sm:block">
-            Sign In
-          </Link>
-          <Button className="rounded-full shadow-lg shadow-primary/20 group">
-            Get Started
-            <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
-          </Button>
+          {user ? (
+            <>
+              <Link href={isAdmin ? "/admin" : "/dashboard"}>
+                <Button variant="ghost" className="hidden sm:flex items-center gap-2 font-semibold">
+                  <LayoutDashboard className="w-4 h-4" />
+                  Dashboard
+                </Button>
+              </Link>
+              <Button onClick={() => signOutUser()} variant="outline" className="rounded-full shadow-sm group">
+                Sign Out
+                <LogOut className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+              </Button>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className="text-sm font-medium hover:text-primary transition-colors hidden sm:block">
+                Sign In
+              </Link>
+              <Link href="/register">
+                <Button className="rounded-full shadow-lg shadow-primary/20 group">
+                  Get Started
+                  <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+                </Button>
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </motion.header>

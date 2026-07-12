@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, TrendingUp, ShieldCheck, Lock, Activity } from "lucide-react";
 
@@ -38,11 +39,13 @@ export function Hero() {
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4">
-              <Button size="lg" className="rounded-full h-14 px-8 text-base shadow-xl shadow-primary/25 group">
-                Get Started Now
-                <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
-              </Button>
-              <Button size="lg" variant="outline" className="rounded-full h-14 px-8 text-base bg-white">
+              <Link href="/register">
+                <Button size="lg" className="rounded-full h-14 px-8 text-base shadow-xl shadow-primary/25 group w-full sm:w-auto">
+                  Get Started Now
+                  <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
+                </Button>
+              </Link>
+              <Button size="lg" variant="outline" className="rounded-full h-14 px-8 text-base bg-white w-full sm:w-auto">
                 View Performance
               </Button>
             </div>
