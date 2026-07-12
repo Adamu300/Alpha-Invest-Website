@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Alpha Invest"
+version = "1.0.0"
+id = "artifacts/alpha-invest"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24427
+
+[services.development]
+run = "pnpm --filter @workspace/alpha-invest run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/alpha-invest", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/alpha-invest/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24427"
+BASE_PATH = "/"
