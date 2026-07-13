@@ -2,6 +2,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "./firebaseAdmin";
 import { verifyTransaction } from "./paystack";
 import { logger } from "./logger";
+import { notifyUser } from "./notifications";
 
 /** Referral bonus paid to the referrer on a referred user's first completed deposit. */
 const REFERRAL_BONUS_RATE = 0.05;
@@ -48,6 +49,12 @@ export async function verifyAndCreditDeposit(
   });
 
   await maybeCreditReferralBonus(uid, amountNaira);
+  await notifyUser(
+    uid,
+    "deposit_credited",
+    "Deposit Successful",
+    `Your deposit of ₦${amountNaira.toLocaleString()} has been credited to your wallet.`,
+  );
 
   logger.info({ reference, uid, amountNaira }, "Deposit verified and credited");
   return { status: "completed", amount: amountNaira };
@@ -86,6 +93,13 @@ async function maybeCreditReferralBonus(uid: string, depositAmount: number) {
     walletBalance: FieldValue.increment(bonus),
     referralEarnings: FieldValue.increment(bonus),
   });
+
+  await notifyUser(
+    referredBy,
+    "referral_bonus",
+    "Referral Bonus Earned",
+    `You earned a ₦${bonus.toLocaleString()} referral bonus from a friend's first deposit.`,
+  );
 
   logger.info({ referredBy, uid, bonus }, "Referral bonus credited");
 }

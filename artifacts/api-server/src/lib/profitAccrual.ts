@@ -1,6 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "./firebaseAdmin";
 import { logger } from "./logger";
+import { notifyUser } from "./notifications";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -61,6 +62,19 @@ export async function runDailyAccrual(): Promise<{ investmentsAccrued: number }>
         bankDetails: null,
         createdAt: FieldValue.serverTimestamp(),
       });
+      await notifyUser(
+        investment.uid,
+        "investment_matured",
+        `${investment.planName} Plan Matured`,
+        `Your investment has completed its term. ₦${investment.amount.toLocaleString()} principal plus profit has been returned to your wallet.`,
+      );
+    } else {
+      await notifyUser(
+        investment.uid,
+        "profit_accrued",
+        "Profit Credited",
+        `₦${profit.toLocaleString()} in profit was credited from your ${investment.planName} plan.`,
+      );
     }
 
     investmentsAccrued += 1;

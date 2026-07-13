@@ -69,3 +69,43 @@ export interface Investment {
   status: InvestmentStatus;
   startDate: number;
 }
+
+/** Admin-editable overrides layered on top of the static plan defaults. */
+export interface PlanOverride {
+  minAmount?: number;
+  maxAmount?: number | null;
+  dailyRatePercent?: number;
+  durationDays?: number;
+  description?: string;
+  active?: boolean;
+}
+
+export type NotificationKind =
+  | 'deposit_credited'
+  | 'withdrawal_approved'
+  | 'withdrawal_rejected'
+  | 'profit_accrued'
+  | 'investment_matured'
+  | 'referral_bonus'
+  | 'general';
+
+export interface Notification {
+  id: string;
+  uid: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  read: boolean;
+  createdAt: number;
+}
+
+export interface ContactMessage {
+  id: string;
+  uid: string | null;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  status: 'open' | 'resolved';
+  createdAt: number;
+}

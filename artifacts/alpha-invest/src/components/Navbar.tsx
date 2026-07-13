@@ -30,6 +30,8 @@ export function Navbar() {
               <a href="/#how-it-works" className="hover:text-secondary transition-colors">How it Works</a>
               <a href="/#plans" className="hover:text-secondary transition-colors">Plans</a>
               <a href="/#testimonials" className="hover:text-secondary transition-colors">Stories</a>
+              <Link href="/faq" className="hover:text-secondary transition-colors">FAQ</Link>
+              <Link href="/contact" className="hover:text-secondary transition-colors">Contact</Link>
             </>
           )}
         </nav>

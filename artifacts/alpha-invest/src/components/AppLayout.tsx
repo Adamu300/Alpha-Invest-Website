@@ -9,10 +9,15 @@ import {
   UserCircle, 
   LogOut,
   ShieldCheck,
-  Menu
+  Menu,
+  Sparkles,
+  Gift,
+  HelpCircle,
+  MessageSquare
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
+import { NotificationBell } from "./NotificationBell";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -26,10 +31,14 @@ export function AppLayout({ children }: AppLayoutProps) {
     { label: "Overview", href: "/admin", icon: LayoutDashboard },
   ] : [
     { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+    { label: "Plans", href: "/plans", icon: Sparkles },
     { label: "Deposit", href: "/deposit", icon: ArrowDownToLine },
     { label: "Withdraw", href: "/withdraw", icon: ArrowUpFromLine },
     { label: "Transactions", href: "/transactions", icon: History },
+    { label: "Referrals", href: "/referrals", icon: Gift },
     { label: "Profile", href: "/profile", icon: UserCircle },
+    { label: "FAQ", href: "/faq", icon: HelpCircle },
+    { label: "Contact", href: "/contact", icon: MessageSquare },
   ];
 
   const SidebarContent = () => (
@@ -66,14 +75,17 @@ export function AppLayout({ children }: AppLayoutProps) {
       </nav>
 
       <div className="p-4 border-t border-white/10">
-        <div className="mb-4 px-4">
-          <p className="text-xs text-white/50 mb-1">Signed in as</p>
-          <p className="text-sm font-semibold truncate">{profile?.displayName || user?.email}</p>
-          {isAdmin && (
-            <div className="flex items-center gap-1 mt-1 text-xs text-accent">
-              <ShieldCheck className="w-3 h-3" /> Admin
-            </div>
-          )}
+        <div className="mb-4 px-4 flex items-center justify-between">
+          <div className="min-w-0">
+            <p className="text-xs text-white/50 mb-1">Signed in as</p>
+            <p className="text-sm font-semibold truncate">{profile?.displayName || user?.email}</p>
+            {isAdmin && (
+              <div className="flex items-center gap-1 mt-1 text-xs text-accent">
+                <ShieldCheck className="w-3 h-3" /> Admin
+              </div>
+            )}
+          </div>
+          {!isAdmin && <NotificationBell />}
         </div>
         <Button 
           variant="ghost" 

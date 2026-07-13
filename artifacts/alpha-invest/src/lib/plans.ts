@@ -1,4 +1,7 @@
-import type { InvestmentPlan, PlanId } from '@/lib/types';
+import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { db } from '@/lib/firebase';
+import type { InvestmentPlan, PlanId, PlanOverride } from '@/lib/types';
 
 /**
  * Investment plan catalog. These are static, disclosed product terms (like a
@@ -54,4 +57,38 @@ export function getPlanForAmount(amount: number): InvestmentPlan | undefined {
   return INVESTMENT_PLANS.find(
     (plan) => amount >= plan.minAmount && (plan.maxAmount === null || amount <= plan.maxAmount),
   );
+}
+
+/**
+ * Live catalog: the static defaults above, layered with any admin edits
+ * stored in Firestore (`planOverrides/{planId}`). Investments already
+ * created keep their originally locked-in terms regardless of later edits
+ * here — see `createInvestment`.
+ */
+export function useInvestmentPlans() {
+  const [plans, setPlans] = useState<InvestmentPlan[]>(INVESTMENT_PLANS);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    const unsubscribe = onSnapshot(collection(db, 'planOverrides'), (snapshot) => {
+      const overrides = new Map<string, PlanOverride>();
+      snapshot.docs.forEach((docSnap) => {
+        overrides.set(docSnap.id, docSnap.data() as PlanOverride);
+      });
+      const merged = INVESTMENT_PLANS
+        .map((plan) => ({ ...plan, ...overrides.get(plan.id) }))
+        .filter((plan: any) => plan.active !== false);
+      setPlans(merged);
+      setLoading(false);
+    });
+    return unsubscribe;
+  }, []);
+
+  return { plans, loading };
+}
+
+/** Saves an admin edit for one plan. Merges onto the static defaults. */
+export async function savePlanOverride(planId: PlanId, override: PlanOverride) {
+  await setDoc(doc(db, 'planOverrides', planId), override, { merge: true });
 }

@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Shield, AlertCircle, Loader2 } from "lucide-react";
+import { Shield, AlertCircle, Loader2, Gift } from "lucide-react";
 import { motion } from "framer-motion";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -17,12 +17,14 @@ export default function Register() {
   const [, setLocation] = useLocation();
   const { signUp } = useAuth();
 
+  const referralCode = new URLSearchParams(window.location.search).get("ref") || undefined;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setIsSubmitting(true);
     try {
-      await signUp(email, password, displayName);
+      await signUp(email, password, displayName, referralCode);
       setLocation("/dashboard");
     } catch (err: any) {
       setError(err.message || "Failed to create account");
@@ -50,6 +52,13 @@ export default function Register() {
           <h1 className="text-3xl font-extrabold text-secondary tracking-tight mb-2">Create Account</h1>
           <p className="text-muted-foreground">Start your journey to financial freedom.</p>
         </div>
+
+        {referralCode && (
+          <div className="mb-6 flex items-center gap-2 px-4 py-3 rounded-xl bg-primary/5 text-primary text-sm font-medium">
+            <Gift className="w-4 h-4 shrink-0" />
+            Referred by a friend — code {referralCode}
+          </div>
+        )}
 
         {error && (
           <Alert variant="destructive" className="mb-6">

@@ -1,32 +1,43 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useTransactions } from "@/lib/wallet";
+import { useInvestments } from "@/lib/investments";
+import { formatNaira } from "@/lib/currency";
 import { AppLayout } from "@/components/AppLayout";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { 
-  TrendingUp, 
-  ArrowDownToLine, 
-  ArrowUpFromLine, 
+import {
+  TrendingUp,
+  ArrowDownToLine,
+  ArrowUpFromLine,
   Wallet,
   Activity,
   ArrowRight,
-  History
+  History,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 
+const TYPE_LABELS: Record<string, string> = {
+  deposit: "Deposit",
+  withdrawal: "Withdrawal",
+  investment: "Investment",
+  profit: "Profit Accrued",
+  principal_return: "Principal Returned",
+  referral_bonus: "Referral Bonus",
+};
+
+const CREDIT_TYPES = new Set(["deposit", "profit", "principal_return", "referral_bonus"]);
+
 export default function Dashboard() {
   const { profile } = useAuth();
   const { transactions, loading } = useTransactions(profile?.uid);
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount);
-  };
+  const { investments } = useInvestments(profile?.uid);
 
   const recentTransactions = transactions.slice(0, 5);
+  const activeInvestments = investments.filter((inv) => inv.status === "active");
+  const totalInvested = activeInvestments.reduce((sum, inv) => sum + inv.amount, 0);
+  const totalEarned = investments.reduce((sum, inv) => sum + inv.totalEarned, 0);
 
   return (
     <AppLayout>
@@ -51,10 +62,10 @@ export default function Dashboard() {
             <div className="relative z-10">
               <div className="flex items-center gap-3 text-white/70 mb-4 font-medium">
                 <Wallet className="w-5 h-5" />
-                Total Balance
+                Wallet Balance
               </div>
               <h2 className="text-5xl font-bold mb-8">
-                {profile ? formatCurrency(profile.walletBalance) : "$0.00"}
+                {profile ? formatNaira(profile.walletBalance) : "₦0.00"}
               </h2>
               
               <div className="flex flex-wrap gap-4">
@@ -85,18 +96,21 @@ export default function Dashboard() {
               <div className="w-12 h-12 rounded-xl bg-green-100 text-green-600 flex items-center justify-center mb-4">
                 <TrendingUp className="w-6 h-6" />
               </div>
-              <h3 className="text-muted-foreground font-medium mb-1">Portfolio Status</h3>
-              <p className="text-2xl font-bold text-secondary">Active</p>
+              <h3 className="text-muted-foreground font-medium mb-1">Active Investments</h3>
+              <p className="text-2xl font-bold text-secondary">{formatNaira(totalInvested)}</p>
             </div>
             
             <div className="mt-6 pt-6 border-t border-border">
               <div className="flex justify-between items-center mb-2">
-                <span className="text-sm text-muted-foreground">Auto-invest</span>
-                <span className="text-sm font-semibold text-primary">Enabled</span>
+                <span className="text-sm text-muted-foreground">Total Profit Earned</span>
+                <span className="text-sm font-semibold text-primary">{formatNaira(totalEarned)}</span>
               </div>
-              <div className="w-full bg-gray-100 rounded-full h-2">
-                <div className="bg-primary h-2 rounded-full w-full"></div>
-              </div>
+              <Link href="/plans">
+                <Button variant="ghost" className="w-full justify-between text-primary px-0 h-auto py-2">
+                  <span className="flex items-center gap-2"><Sparkles className="w-4 h-4" /> View Plans</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
+              </Link>
             </div>
           </motion.div>
         </div>
@@ -133,36 +147,39 @@ export default function Dashboard() {
               </div>
             ) : (
               <div className="divide-y divide-border">
-                {recentTransactions.map((tx) => (
-                  <div key={tx.id} className="p-4 sm:p-6 flex items-center justify-between hover:bg-gray-50 transition-colors">
-                    <div className="flex items-center gap-4">
-                      <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                        tx.type === 'deposit' ? 'bg-green-100 text-green-600' : 'bg-orange-100 text-orange-600'
-                      }`}>
-                        {tx.type === 'deposit' ? <ArrowDownToLine className="w-5 h-5" /> : <ArrowUpFromLine className="w-5 h-5" />}
+                {recentTransactions.map((tx) => {
+                  const isCredit = CREDIT_TYPES.has(tx.type);
+                  return (
+                    <div key={tx.id} className="p-4 sm:p-6 flex items-center justify-between hover:bg-gray-50 transition-colors">
+                      <div className="flex items-center gap-4">
+                        <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                          isCredit ? 'bg-green-100 text-green-600' : 'bg-orange-100 text-orange-600'
+                        }`}>
+                          {isCredit ? <ArrowDownToLine className="w-5 h-5" /> : <ArrowUpFromLine className="w-5 h-5" />}
+                        </div>
+                        <div>
+                          <p className="font-semibold text-secondary">{TYPE_LABELS[tx.type] || tx.type}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {format(tx.createdAt, "MMM d, yyyy 'at' h:mm a")}
+                            {tx.method && ` • ${tx.method}`}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-semibold text-secondary capitalize">{tx.type}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {format(tx.createdAt, "MMM d, yyyy 'at' h:mm a")}
-                          {tx.method && ` • ${tx.method}`}
+                      <div className="text-right">
+                        <p className={`font-bold text-lg ${isCredit ? 'text-green-600' : 'text-secondary'}`}>
+                          {isCredit ? '+' : '-'}{formatNaira(tx.amount)}
                         </p>
+                        <span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium capitalize ${
+                          tx.status === 'completed' || tx.status === 'approved' ? 'bg-green-100 text-green-700' :
+                          tx.status === 'pending' ? 'bg-orange-100 text-orange-700' :
+                          'bg-red-100 text-red-700'
+                        }`}>
+                          {tx.status}
+                        </span>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <p className={`font-bold text-lg ${tx.type === 'deposit' ? 'text-green-600' : 'text-secondary'}`}>
-                        {tx.type === 'deposit' ? '+' : '-'}{formatCurrency(tx.amount)}
-                      </p>
-                      <span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium capitalize ${
-                        tx.status === 'completed' ? 'bg-green-100 text-green-700' :
-                        tx.status === 'pending' ? 'bg-orange-100 text-orange-700' :
-                        'bg-red-100 text-red-700'
-                      }`}>
-                        {tx.status}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
